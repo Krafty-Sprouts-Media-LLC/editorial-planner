@@ -1,0 +1,21 @@
+{
+    "name": "krafty-sprouts/editorial-planner",
+    "type": "teme-plugin",
+    "description": "Plan articles as a team: a calendar, a board, assignments, private notes and statuses of your own.",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "php": "^8.4",
+        "teme/contracts": "^1.24"
+    },
+    "autoload": {
+        "psr-4": {
+            "KraftySprouts\\EditorialPlanner\\": "src/"
+        }
+    },
+    "authors": [
+        {
+            "name": "Krafty Sprouts Media, LLC",
+            "homepage": "https://kraftysprouts.com"
+        }
+    ]
+}

@@ -1,0 +1,198 @@
+{
+    "manifest": 1,
+    "name": "krafty-sprouts/editorial-planner",
+    "code": "editorial-planner",
+    "label": "Editorial Planner",
+    "description": "Plan articles as a team: a calendar, a board, assignments, private notes and statuses of your own.",
+    "version": "0.2.0",
+    "requires": {
+        "teme": "^1.24"
+    },
+    "plugin": "KraftySprouts\\EditorialPlanner\\EditorialPlannerPlugin",
+    "license": "GPL-2.0-or-later",
+    "author": "Krafty Sprouts Media, LLC",
+    "adminApi": 1,
+    "capabilities": [
+        "admin.code",
+        "content.read",
+        "content.write",
+        "people.read",
+        "notices.send",
+        "jobs"
+    ],
+    "hooks": [
+        "ContentPublished",
+        "ContentScheduled",
+        "ContentUnpublished",
+        "ContentTrashed",
+        "ContentRestored",
+        "ContentDeleted",
+        "CollectPersonalDataHolders"
+    ],
+    "jobs": [
+        {
+            "key": "add-note",
+            "label": "Add a note",
+            "tries": 1
+        },
+        {
+            "key": "plan-item",
+            "label": "Save the plan",
+            "tries": 1
+        }
+    ],
+    "owns": {
+        "tables": [
+            "editorial_planner_items",
+            "editorial_planner_notes",
+            "editorial_planner_statuses"
+        ]
+    },
+    "contributes": {
+        "permissions": [
+            {
+                "id": "use",
+                "label": "Use Editorial Planner",
+                "description": "See the calendar and board, and plan the articles they may edit.",
+                "roles": [
+                    "editor",
+                    "author",
+                    "contributor"
+                ]
+            },
+            {
+                "id": "manage",
+                "label": "Manage planner statuses",
+                "description": "Create, rename, reorder and delete the statuses drafts can have.",
+                "roles": [
+                    "editor"
+                ]
+            }
+        ],
+        "pages": [
+            {
+                "id": "planner",
+                "label": "Editorial Planner",
+                "icon": "calendar-days",
+                "place": "content",
+                "entry": "dist/planner.js",
+                "style": "dist/planner.css",
+                "permission": "plugin.editorial-planner.use"
+            },
+            {
+                "id": "statuses",
+                "label": "Planner statuses",
+                "icon": "list-checks",
+                "place": "settings",
+                "entry": "dist/statuses.js",
+                "style": "dist/planner.css",
+                "permission": "plugin.editorial-planner.manage"
+            }
+        ],
+        "columns": [
+            {
+                "id": "status",
+                "label": "Planner status",
+                "kind": "badge",
+                "width": "medium"
+            },
+            {
+                "id": "assignee",
+                "label": "Assigned to",
+                "kind": "text",
+                "width": "medium"
+            },
+            {
+                "id": "planned",
+                "label": "Planned for",
+                "kind": "text",
+                "width": "medium"
+            }
+        ],
+        "notices": [
+            {
+                "id": "assigned",
+                "label": "Tell me when an article is assigned to me",
+                "audience": "use",
+                "channels": [
+                    "mail",
+                    "inbox"
+                ],
+                "defaults": [
+                    "mail",
+                    "inbox"
+                ]
+            },
+            {
+                "id": "note",
+                "label": "Tell me when someone leaves a note on my article",
+                "audience": "use",
+                "channels": [
+                    "mail",
+                    "inbox"
+                ],
+                "defaults": [
+                    "inbox"
+                ]
+            }
+        ],
+        "editorPanels": [
+            {
+                "id": "plan",
+                "label": "Editorial Planner",
+                "description": "The status of this article, who is on it, when it is planned for, and private notes.",
+                "icon": "list-checks",
+                "types": [
+                    "post",
+                    "page"
+                ],
+                "permission": "use",
+                "actions": [
+                    {
+                        "id": "note",
+                        "label": "Add note",
+                        "job": "add-note",
+                        "fields": [
+                            {
+                                "key": "body",
+                                "type": "textarea",
+                                "label": "Private note",
+                                "required": true
+                            }
+                        ]
+                    },
+                    {
+                        "id": "plan",
+                        "label": "Save plan",
+                        "job": "plan-item",
+                        "fields": [
+                            {
+                                "key": "status",
+                                "type": "select",
+                                "label": "Status",
+                                "choices": "plugin"
+                            },
+                            {
+                                "key": "assignee",
+                                "type": "select",
+                                "label": "Assigned to",
+                                "choices": "plugin"
+                            },
+                            {
+                                "key": "planned",
+                                "type": "text",
+                                "label": "Planned for (YYYY-MM-DD)"
+                            },
+                            {
+                                "key": "brief",
+                                "type": "textarea",
+                                "label": "Brief"
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    },
+    "workerSafe": true
+}

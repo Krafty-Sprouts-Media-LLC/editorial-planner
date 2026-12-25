@@ -1,0 +1,45 @@
+/* Editorial Planner's screen, in the admin's own colours, sizes and corners. */
+.ep-stack { display: grid; gap: 1rem; align-content: start; min-width: 0; }
+.ep-bar, .ep-actions, .ep-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.ep-bar { justify-content: space-between; }
+.ep-month { font-size: var(--text-lead); font-weight: 600; }
+.ep-heading { font-size: var(--text-body); font-weight: 600; }
+.ep-quiet { color: var(--ink-3); font-size: var(--text-small); font-weight: 400; }
+.ep-calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--radius-lg); overflow: hidden; }
+.ep-weekday { background: var(--surface); padding: .5rem; font-size: var(--text-small); color: var(--ink-2); }
+.ep-day { background: var(--surface); min-height: 7rem; padding: .375rem; display: grid; gap: .25rem; align-content: start; min-width: 0; }
+.ep-outside { background: var(--page); }
+.ep-over { box-shadow: inset 0 0 0 2px var(--accent); }
+.ep-date { font-size: var(--text-small); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ep-today .ep-date { color: var(--accent-ink); font-weight: 700; }
+.ep-long { display: none; }
+.ep-card { display: grid; gap: .375rem; width: 100%; min-width: 0; text-align: start; padding: .75rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-md); cursor: pointer; }
+.ep-card:hover { border-color: var(--edge); }
+.ep-card:focus-visible, .ep-link:focus-visible, .ep-select:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.ep-card[draggable="true"] { cursor: grab; }
+.ep-title { font-size: var(--text-small); font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
+.ep-card .ep-meta { font-size: var(--text-caption); color: var(--ink-2); }
+.ep-compact { gap: .125rem; padding: .375rem .5rem; border-radius: var(--radius-sm); }
+.ep-compact .ep-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ep-compact[data-status="scheduled"] { background: var(--info-soft); }
+.ep-compact[data-status="published"] { background: var(--ok-soft); }
+.ep-compact[data-status="review"] { background: var(--warn-soft); }
+.ep-unplanned, .ep-list { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
+.ep-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(13rem, 1fr); gap: .75rem; overflow-x: auto; padding-bottom: .5rem; }
+.ep-column { display: grid; gap: .5rem; align-content: start; min-width: 0; min-height: 16rem; padding: .5rem; background: var(--surface-2, var(--page)); border-radius: var(--radius-lg); }
+.ep-status { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; justify-content: space-between; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); }
+.ep-status > div:first-child { display: grid; gap: .25rem; min-width: 0; flex: 1 1 14rem; justify-items: start; }
+.ep-form { display: grid; gap: 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); max-width: 36rem; }
+.ep-select { min-height: 2.25rem; width: 100%; padding: 0 .625rem; background: var(--surface); color: var(--ink); border: 1px solid var(--edge); border-radius: var(--radius-md); font-size: var(--text-small); }
+.ep-filter { width: auto; max-width: 14rem; }
+.ep-detail { display: grid; gap: 1.5rem; align-content: start; padding: 1rem 1.25rem 2rem; overflow-y: auto; min-height: 0; }
+.ep-note { border-top: 1px solid var(--line); padding-top: .75rem; display: grid; gap: .25rem; }
+.ep-note .ep-meta { font-size: var(--text-small); color: var(--ink-2); }
+.ep-body { white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--text-small); }
+.ep-link { color: var(--ink-2); text-decoration: underline; cursor: pointer; min-height: 1.5rem; }
+@media (max-width: 48rem) {
+    .ep-calendar { grid-template-columns: minmax(0, 1fr); }
+    .ep-weekday, .ep-empty:not(.ep-today), .ep-outside { display: none; }
+    .ep-day { min-height: 0; }
+    .ep-long { display: inline; }
+}
