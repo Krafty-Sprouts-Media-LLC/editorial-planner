@@ -14,8 +14,10 @@ declare(strict_types=1);
 
 use App\Domain\Contents\Operations\ChangeVisibility;
 use App\Domain\Contents\Operations\Input\ChangeVisibilityInput;
+use App\Domain\Contents\Operations\Input\PublishRevisionInput;
 use App\Domain\Contents\Operations\Input\SaveDraftInput;
 use App\Domain\Contents\Operations\Input\SchedulePublicationInput;
+use App\Domain\Contents\Operations\PublishRevision;
 use App\Domain\Contents\Operations\SaveDraft;
 use App\Domain\Contents\Operations\SchedulePublication;
 use App\Domain\Hooks\HookDispatcher;
@@ -26,8 +28,18 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use KraftySprouts\EditorialPlanner\NotesHolder;
+use KraftySprouts\EditorialPlanner\Planner;
+use KraftySprouts\EditorialPlanner\Refused;
+use KraftySprouts\EditorialPlanner\Store;
+use Teme\Contracts\Content\ContentReader;
+use Teme\Contracts\Content\ContentWriter;
+use Teme\Contracts\Content\ItemRef;
+use Teme\Contracts\Content\ItemSnapshot;
+use Teme\Contracts\Notices\Notices;
+use Teme\Contracts\People\PeopleReader;
 use Teme\Contracts\Privacy\CollectPersonalDataHolders;
 use Teme\Contracts\Privacy\PersonalDataSubject;
+use Teme\Contracts\Site\SiteInfo;
 use Teme\Testing\Person;
 use Teme\Testing\TemeTestCase;
 
@@ -290,4 +302,41 @@ it('keeps a private published article from people who can’t edit it', function
 
     $see('public');
     expect(($this->items)($this->author))->toHaveKey($item->id);
+});
+
+it('never shows others the title of an unpublished edit', function (): void {
+    $rename = fn (string $id, string $title) => app(SaveDraft::class)->execute(new SaveDraftInput($id, $title, ['type' => 'doc', 'content' => []], [], (string) DB::table('contents')->where('id', $id)->value('working_revision_id'), (string) $this->editor->id));
+    $item = $this->publish('Minister visits', by: $this->editor);
+    $rename($item->id, 'Minister resigns');
+    ($this->act)($this->editor, 'plan', ['item' => $item->id, 'brief' => 'Hold until Friday']);
+    expect(($this->items)($this->author)[$item->id]['title'])->toBe('Minister visits');
+
+    $this->schedule($item, new DateTimeImmutable('2099-03-04T09:30:00Z'), $this->editor);
+    expect(($this->items)($this->author)[$item->id]['title'])->toBe('Minister visits');
+
+    // An earlier version goes live while a later one is still being written.
+    $other = $this->draft('First words', by: $this->editor);
+    $first = (string) DB::table('contents')->where('id', $other->id)->value('working_revision_id');
+    $rename($other->id, 'Later words');
+    app(PublishRevision::class)->execute(new PublishRevisionInput($other->id, $first, (string) $this->editor->id));
+    expect(($this->items)($this->author)[$other->id]['title'])->toBe('First words');
+});
+
+it('says so when a save slips in while the day is moved', function (): void {
+    $item = new ItemRef('01hzzzzzzzzzzzzzzzzzzzzzzz', 'post', 'Busy', 'scheduled', null, 'en');
+    Store::put($item, ['scheduled_revision_id' => 'one']);
+    $content = Mockery::mock(ContentReader::class);
+    $content->shouldReceive('draft')->andReturn(new ItemSnapshot($item, 'one', 'busy', [], [], [], [], [], new DateTimeImmutable('2099-03-04T09:30:00Z')));
+    $writer = Mockery::mock(ContentWriter::class);
+    // As Teme does: it schedules whatever is latest by then, and tells the plugin which.
+    $writer->shouldReceive('schedule')->once()->andReturnUsing(function () use ($item): ItemRef {
+        Store::put($item, ['scheduled_revision_id' => 'two']);
+
+        return $item;
+    });
+    $site = Mockery::mock(SiteInfo::class);
+    $site->shouldReceive('timeZone')->andReturn('UTC');
+    $planner = new Planner($content, $writer, Mockery::mock(PeopleReader::class), Mockery::mock(Notices::class), $site);
+
+    expect(fn () => $planner->move($item->id, '2099-03-11', '1'))->toThrow(Refused::class, 'saved at the same moment');
 });

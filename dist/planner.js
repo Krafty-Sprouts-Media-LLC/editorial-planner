@@ -226,7 +226,7 @@ export default function EditorialPlanner() {
             if (!item || !movable(item) || item.day === day) return;
             setMoved((m) => ({ ...m, [id]: { day } }));
             const answer = await act('move', { item: id, day });
-            if (!answer.accepted) { undo(id); toast.error(answer.reason); return; }
+            if (!answer.accepted) { undo(id); toast.error(answer.reason); reload(); return; }
             toast.success((item.status === 'scheduled' ? 'Rescheduled for ' : 'Planned for ') + words(day, { day: 'numeric', month: 'long' }));
             reload();
         },

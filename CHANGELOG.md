@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.2 (unreleased)
+
+Security fixes. Run the plugin's waiting migration after updating.
+
+- The calendar shows other people a published article's public title, never the title of an edit that isn't out yet.
+- When an article is saved at the very moment its scheduled day is moved, the person moving it is told that the newer version is now scheduled.
+- Articles published before this version show only to people who can edit them or are assigned to them, until they are published or updated again.
+
 ## 0.2.1 (unreleased)
 
 Security fixes. Run the plugin's waiting migration after updating.

@@ -37,7 +37,11 @@ final class Store
         );
     }
 
-    /** The article's row, or null when nothing is planned for it. */
+    /**
+     * The article's row as it is now, or null when nothing is planned for it.
+     *
+     * @phpstan-impure
+     */
     public static function find(string $itemId): ?stdClass
     {
         return DB::table('editorial_planner_items')->where('item_id', $itemId)->first();

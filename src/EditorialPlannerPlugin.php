@@ -27,6 +27,8 @@ use Teme\Contracts\Content\ContentTrashed;
 use Teme\Contracts\Content\ContentUnpublished;
 use Teme\Contracts\Content\ContentVisibilityChanged;
 use Teme\Contracts\Content\ContentWriter;
+use Teme\Contracts\Content\ItemCardReader;
+use Teme\Contracts\Content\ReadRefused;
 use Teme\Contracts\Editor\HasEditorPanels;
 use Teme\Contracts\Hooks\Hooks;
 use Teme\Contracts\Jobs\PluginHasJobs;
@@ -44,7 +46,7 @@ final readonly class EditorialPlannerPlugin implements HasEditorPanels, HasListC
 {
     private Planner $planner;
 
-    public function __construct(ContentReader $content, ContentWriter $writer, PeopleReader $people, Notices $notices, SiteInfo $site)
+    public function __construct(ContentReader $content, ContentWriter $writer, PeopleReader $people, Notices $notices, SiteInfo $site, private ItemCardReader $cards)
     {
         $this->planner = new Planner($content, $writer, $people, $notices, $site);
     }
@@ -52,13 +54,23 @@ final readonly class EditorialPlannerPlugin implements HasEditorPanels, HasListC
     public function register(Hooks $hooks): void
     {
         $hooks->on(ContentScheduled::class, fn (ContentScheduled $e) => Store::put($e->item, ['stage' => null, 'scheduled_revision_id' => $e->revisionId]));
-        $hooks->on(ContentPublished::class, fn (ContentPublished $e) => Store::put($e->item, ['stage' => null, 'published_at' => $e->publishedAt, 'scheduled_revision_id' => null, 'is_public' => $e->item->url !== null]));
-        $hooks->on(ContentUnpublished::class, fn (ContentUnpublished $e) => Store::put($e->item, ['published_at' => null, 'is_public' => false]));
-        $hooks->on(ContentVisibilityChanged::class, fn (ContentVisibilityChanged $e) => Store::put($e->item, ['is_public' => $e->item->url !== null]));
+        $hooks->on(ContentPublished::class, fn (ContentPublished $e) => Store::put($e->item, ['stage' => null, 'published_at' => $e->publishedAt, 'scheduled_revision_id' => null, 'public_title' => $this->publicTitle($e->item->id)]));
+        $hooks->on(ContentUnpublished::class, fn (ContentUnpublished $e) => Store::put($e->item, ['published_at' => null, 'public_title' => null]));
+        $hooks->on(ContentVisibilityChanged::class, fn (ContentVisibilityChanged $e) => Store::put($e->item, ['public_title' => $this->publicTitle($e->item->id)]));
         $hooks->on(ContentTrashed::class, fn (ContentTrashed $e) => Store::put($e->item, ['stage' => null, 'status' => 'trashed']));
         $hooks->on(ContentRestored::class, fn (ContentRestored $e) => Store::put($e->item, []));
         $hooks->on(ContentDeleted::class, fn (ContentDeleted $e) => Store::forget($e->id));
         $hooks->on(CollectPersonalDataHolders::class, fn (): array => [new NotesHolder]);
+    }
+
+    /** The title visitors see, or null when they can't open the article. The events carry the draft's. */
+    private function publicTitle(string $itemId): ?string
+    {
+        try {
+            return mb_substr($this->cards->card($itemId)->item->title, 0, 512);
+        } catch (ReadRefused) {
+            return null;
+        }
     }
 
     public function pageProps(string $page, PageRequest $request): array

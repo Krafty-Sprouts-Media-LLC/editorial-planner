@@ -108,12 +108,14 @@ final readonly class Planner
         foreach ($published as $row) {
             $isMine = $row->assignee_id === $personId;
             // A private article shows only to those who could open it anyway.
-            if (isset($items[$row->item_id]) || (! $row->is_public && ! $isMine && ! $this->canEdit($row->item_id, $personId))) {
+            if (isset($items[$row->item_id]) || ($row->public_title === null && ! $isMine && ! $this->canEdit($row->item_id, $personId))) {
                 continue;
             }
             $at = (new DateTimeImmutable($row->published_at))->setTimezone($zone);
+            // The title kept from the draft may be an edit that isn't out yet, so others get the public one.
+            $title = $isMine ? $row->title : ($row->public_title ?? $row->title);
             // Everyone here sees that it's out; the plan is left for detail(), which checks who asks.
-            $items[$row->item_id] = $this->card($isMine ? $row : null, $isMine ? $notes : [], ['id' => $row->item_id, 'title' => $row->title, 'type' => $row->type, 'status' => 'published', 'canEdit' => false, 'at' => $at]);
+            $items[$row->item_id] = $this->card($isMine ? $row : null, $isMine ? $notes : [], ['id' => $row->item_id, 'title' => $title, 'type' => $row->type, 'status' => 'published', 'canEdit' => false, 'at' => $at]);
         }
 
         return [
@@ -241,6 +243,11 @@ final readonly class Planner
             $this->writer->schedule($draft->item, $at->setTimezone(new DateTimeZone('UTC')), $personId);
         } catch (WriteRefused $refused) {
             throw new Refused($refused->getMessage(), previous: $refused);
+        }
+
+        // Teme can't be told which version to schedule, or to undo it, so a save in between is at least never silent.
+        if (Store::find($itemId)?->scheduled_revision_id !== $scheduled) {
+            throw new Refused('Its day was changed, but the article was saved at the same moment, so that newer version is now scheduled. Check it in the article.');
         }
     }
 
