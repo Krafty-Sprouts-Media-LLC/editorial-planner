@@ -106,8 +106,14 @@ final readonly class Planner
             $items[$row->item_id] ??= $this->card($row, $notes, ['id' => $row->item_id, 'title' => $row->title, 'type' => $row->type, 'status' => $row->status, 'canEdit' => false, 'at' => null]);
         }
         foreach ($published as $row) {
+            $isMine = $row->assignee_id === $personId;
+            // A private article shows only to those who could open it anyway.
+            if (isset($items[$row->item_id]) || (! $row->is_public && ! $isMine && ! $this->canEdit($row->item_id, $personId))) {
+                continue;
+            }
             $at = (new DateTimeImmutable($row->published_at))->setTimezone($zone);
-            $items[$row->item_id] ??= $this->card($row, $notes, ['id' => $row->item_id, 'title' => $row->title, 'type' => $row->type, 'status' => 'published', 'canEdit' => false, 'at' => $at]);
+            // Everyone here sees that it's out; the plan is left for detail(), which checks who asks.
+            $items[$row->item_id] = $this->card($isMine ? $row : null, $isMine ? $notes : [], ['id' => $row->item_id, 'title' => $row->title, 'type' => $row->type, 'status' => 'published', 'canEdit' => false, 'at' => $at]);
         }
 
         return [
@@ -137,7 +143,7 @@ final readonly class Planner
             $notes[] = ['id' => $note->id, 'by' => mb_substr($names[$note->author_id] ?? 'Someone who left', 0, 60), 'mine' => $note->author_id === $personId, 'at' => (new DateTimeImmutable($note->created_at))->format(DATE_ATOM), 'body' => $note->body];
         }
 
-        return ['notes' => $notes, 'total' => Store::noteCounts([$itemId])[$itemId] ?? 0];
+        return ['brief' => Store::find($itemId)?->brief, 'notes' => $notes, 'total' => Store::noteCounts([$itemId])[$itemId] ?? 0];
     }
 
     /**
@@ -215,6 +221,15 @@ final readonly class Planner
             return;
         }
 
+        // Teme schedules the latest version, so moving the day must not slip in changes nobody scheduled.
+        $scheduled = Store::find($itemId)?->scheduled_revision_id;
+        if ($scheduled === null) {
+            throw new Refused('It was scheduled before Editorial Planner could see which version. Reschedule it in the article.');
+        }
+        if ($scheduled !== $draft->revisionId) {
+            throw new Refused('It has changed since it was scheduled. Check it and reschedule it in the article.');
+        }
+
         $was = $draft->scheduledFor->setTimezone($zone);
         $at = $to->setTime((int) $was->format('G'), (int) $was->format('i'));
 
@@ -261,6 +276,17 @@ final readonly class Planner
             return $this->content->draft($itemId, $personId);
         } catch (ReadRefused $refused) {
             throw new Refused('You can’t plan this article, because you can’t edit it.', previous: $refused);
+        }
+    }
+
+    private function canEdit(string $itemId, string $personId): bool
+    {
+        try {
+            $this->content->draft($itemId, $personId);
+
+            return true;
+        } catch (ReadRefused) {
+            return false;
         }
     }
 

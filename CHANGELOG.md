@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1 (unreleased)
+
+Security fixes. Run the plugin's waiting migration after updating.
+
+- Dragging a scheduled article no longer puts live changes made after it was scheduled. It is refused, and the article has to be rescheduled in the editor.
+- The brief, assignee and note count of a published article are no longer sent to people who can't edit it and aren't assigned to it.
+- A private published article no longer shows on the calendar of people who can't open it.
+
 ## 0.2.0 (unreleased)
 
 - Statuses of your own: make, rename, colour, reorder and delete them. They replace the four fixed stages.

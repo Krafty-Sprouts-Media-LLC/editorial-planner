@@ -12,7 +12,11 @@
 
 declare(strict_types=1);
 
+use App\Domain\Contents\Operations\ChangeVisibility;
+use App\Domain\Contents\Operations\Input\ChangeVisibilityInput;
+use App\Domain\Contents\Operations\Input\SaveDraftInput;
 use App\Domain\Contents\Operations\Input\SchedulePublicationInput;
+use App\Domain\Contents\Operations\SaveDraft;
 use App\Domain\Contents\Operations\SchedulePublication;
 use App\Domain\Hooks\HookDispatcher;
 use App\Domain\Notices\NoticeRegistry;
@@ -238,4 +242,52 @@ it('changes the status of a draft only', function (): void {
 
     expect($answer['accepted'])->toBeFalse()->and($answer['reason'])->toContain('published')
         ->and(DB::table('editorial_planner_items')->value('stage'))->toBeNull();
+});
+
+it('never reschedules a version nobody scheduled', function (): void {
+    $item = $this->draft('Approved words', by: $this->editor);
+    $this->schedule($item, new DateTimeImmutable('2099-03-04T09:30:00Z'), $this->editor);
+    $scheduled = fn (): object => DB::table('contents')->where('id', $item->id)->first(['scheduled_for', 'working_revision_id']);
+    $before = $scheduled();
+    app(SaveDraft::class)->execute(new SaveDraftInput($item->id, 'Words nobody approved', ['type' => 'doc', 'content' => []], [], (string) $before->working_revision_id, (string) $this->editor->id));
+
+    $answer = ($this->act)($this->editor, 'move', ['item' => $item->id, 'day' => '2099-03-11']);
+
+    expect($answer['accepted'])->toBeFalse()->and($answer['reason'])->toContain('changed since it was scheduled')
+        ->and($scheduled()->scheduled_for)->toBe($before->scheduled_for);
+});
+
+it('won’t move an article scheduled before it was listening', function (): void {
+    $item = $this->draft('Scheduled earlier', by: $this->editor);
+    $this->schedule($item, new DateTimeImmutable('2099-03-04T09:30:00Z'), $this->editor);
+    DB::table('editorial_planner_items')->delete();
+
+    expect(($this->act)($this->editor, 'move', ['item' => $item->id, 'day' => '2099-03-11'])['accepted'])->toBeFalse()
+        ->and(DB::table('contents')->where('id', $item->id)->value('scheduled_for'))->toContain('2099-03-04');
+});
+
+it('shows a published article’s plan only to those who may discuss it', function (): void {
+    $item = $this->draft('Out now', by: $this->editor);
+    $other = $this->person('contributor');
+    ($this->act)($this->editor, 'plan', ['item' => $item->id, 'assignee' => (string) $this->author->id, 'planned' => '2099-01-01', 'brief' => 'Source: do not name']);
+    ($this->act)($this->editor, 'note', ['item' => $item->id, 'body' => 'Private']);
+    $this->publish($item, by: $this->editor);
+
+    expect(($this->items)($other)[$item->id])->toMatchArray(['title' => 'Out now', 'status' => 'published', 'brief' => null, 'assignee' => null, 'planned' => null, 'notes' => 0])
+        ->and(($this->act)($other, 'detail', ['item' => $item->id])['accepted'])->toBeFalse()
+        ->and(($this->items)($this->author)[$item->id])->toMatchArray(['brief' => 'Source: do not name', 'notes' => 1])
+        ->and(($this->act)($this->editor, 'detail', ['item' => $item->id])['data'])->toMatchArray(['brief' => 'Source: do not name', 'total' => 1]);
+});
+
+it('keeps a private published article from people who can’t edit it', function (): void {
+    $item = $this->publish('Quiet news', by: $this->editor);
+    $see = fn (string $to) => app(ChangeVisibility::class)->execute(new ChangeVisibilityInput($item->id, $to, null, (string) $this->editor->id));
+    expect(($this->items)($this->author))->toHaveKey($item->id);
+
+    $see('private');
+    expect(($this->items)($this->author))->not->toHaveKey($item->id)
+        ->and(($this->items)($this->editor))->toHaveKey($item->id);
+
+    $see('public');
+    expect(($this->items)($this->author))->toHaveKey($item->id);
 });

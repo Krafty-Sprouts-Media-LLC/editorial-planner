@@ -25,6 +25,7 @@ use Teme\Contracts\Content\ContentRestored;
 use Teme\Contracts\Content\ContentScheduled;
 use Teme\Contracts\Content\ContentTrashed;
 use Teme\Contracts\Content\ContentUnpublished;
+use Teme\Contracts\Content\ContentVisibilityChanged;
 use Teme\Contracts\Content\ContentWriter;
 use Teme\Contracts\Editor\HasEditorPanels;
 use Teme\Contracts\Hooks\Hooks;
@@ -50,9 +51,10 @@ final readonly class EditorialPlannerPlugin implements HasEditorPanels, HasListC
 
     public function register(Hooks $hooks): void
     {
-        $hooks->on(ContentScheduled::class, fn (ContentScheduled $e) => Store::put($e->item, ['stage' => null]));
-        $hooks->on(ContentPublished::class, fn (ContentPublished $e) => Store::put($e->item, ['stage' => null, 'published_at' => $e->publishedAt]));
-        $hooks->on(ContentUnpublished::class, fn (ContentUnpublished $e) => Store::put($e->item, ['published_at' => null]));
+        $hooks->on(ContentScheduled::class, fn (ContentScheduled $e) => Store::put($e->item, ['stage' => null, 'scheduled_revision_id' => $e->revisionId]));
+        $hooks->on(ContentPublished::class, fn (ContentPublished $e) => Store::put($e->item, ['stage' => null, 'published_at' => $e->publishedAt, 'scheduled_revision_id' => null, 'is_public' => $e->item->url !== null]));
+        $hooks->on(ContentUnpublished::class, fn (ContentUnpublished $e) => Store::put($e->item, ['published_at' => null, 'is_public' => false]));
+        $hooks->on(ContentVisibilityChanged::class, fn (ContentVisibilityChanged $e) => Store::put($e->item, ['is_public' => $e->item->url !== null]));
         $hooks->on(ContentTrashed::class, fn (ContentTrashed $e) => Store::put($e->item, ['stage' => null, 'status' => 'trashed']));
         $hooks->on(ContentRestored::class, fn (ContentRestored $e) => Store::put($e->item, []));
         $hooks->on(ContentDeleted::class, fn (ContentDeleted $e) => Store::forget($e->id));

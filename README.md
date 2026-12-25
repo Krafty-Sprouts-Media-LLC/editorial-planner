@@ -22,7 +22,8 @@ Editors, authors and contributors can open Editorial Planner. Editors and admini
 - Teme itself still sees every one of these statuses as a draft. Its own Posts list and status menu say "Draft"; turn on the "Planner status" column to see yours.
 - Sending for review and scheduling are done in the article, not by dragging on the board.
 - Articles published before Editorial Planner was enabled aren't on the calendar.
-- Rescheduling schedules the article's latest saved version, as scheduling from the editor does.
+- A scheduled article that was edited after it was scheduled, or scheduled before Editorial Planner was enabled, can't be dragged to another day. Reschedule it in the article, so changes nobody approved don't go live.
+- On published articles, the plan and notes open only for people who can edit the article or are assigned to it. Private articles show only to them too.
 - At most 600 drafts and articles in review, and 600 scheduled ones, are shown at once. The screen says so when some are left out.
 
 ## Requirements

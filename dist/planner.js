@@ -185,7 +185,7 @@ function Detail({ item, planner, me, act, saved, close }) {
                 h(Field, { htmlFor: 'ep-brief', label: 'Brief' },
                     h(Textarea, { id: 'ep-brief', rows: 4, maxLength: 2000, value: plan.brief, onChange: set('brief') })),
                 h('div', null, h(Button, { type: 'submit', disabled: busy }, 'Save plan')))
-            : item.brief ? h('p', { className: 'ep-body' }, item.brief) : null,
+            : item.brief || talk?.brief ? h('p', { className: 'ep-body' }, item.brief || talk.brief) : null,
         talk?.refused ? null : h('section', { className: 'ep-stack' },
             h('h3', { className: 'ep-heading' }, 'Private notes'),
             h('form', { className: 'ep-stack', onSubmit: (e) => { e.preventDefault(); run('note', { body }, (a) => { setBody(''); setTalk(a.data); saved(); }); } },

@@ -4,7 +4,7 @@
     "code": "editorial-planner",
     "label": "Editorial Planner",
     "description": "Plan articles as a team: a calendar, a board, assignments, private notes and statuses of your own.",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "requires": {
         "teme": "^1.24"
     },
@@ -24,6 +24,7 @@
         "ContentPublished",
         "ContentScheduled",
         "ContentUnpublished",
+        "ContentVisibilityChanged",
         "ContentTrashed",
         "ContentRestored",
         "ContentDeleted",
