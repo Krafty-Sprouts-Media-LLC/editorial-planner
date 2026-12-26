@@ -11,6 +11,26 @@
     "plugin": "KraftySprouts\\EditorialPlanner\\EditorialPlannerPlugin",
     "license": "GPL-2.0-or-later",
     "author": "Krafty Sprouts Media, LLC",
+    "homepage": "https://github.com/Krafty-Sprouts-Media-LLC/editorial-planner",
+    "icon": "art/icon.png",
+    "screenshots": [
+        {
+            "path": "art/calendar.png",
+            "caption": "A month of published, scheduled and planned articles. Drag one to another day."
+        },
+        {
+            "path": "art/board.png",
+            "caption": "Unpublished articles by status. Drag a draft from one status to the next."
+        },
+        {
+            "path": "art/plan.png",
+            "caption": "An article's plan: its status, who is on it, its day, its brief and private notes."
+        },
+        {
+            "path": "art/statuses.png",
+            "caption": "Make, rename, colour, reorder and delete the statuses your drafts go through."
+        }
+    ],
     "adminApi": 1,
     "capabilities": [
         "admin.code",

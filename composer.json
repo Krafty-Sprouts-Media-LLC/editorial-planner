@@ -17,5 +17,10 @@
             "name": "Krafty Sprouts Media, LLC",
             "homepage": "https://kraftysprouts.com"
         }
-    ]
+    ],
+    "support": {
+        "issues": "https://github.com/Krafty-Sprouts-Media-LLC/editorial-planner/issues",
+        "docs": "https://github.com/Krafty-Sprouts-Media-LLC/editorial-planner#readme",
+        "security": "https://github.com/Krafty-Sprouts-Media-LLC/editorial-planner/security"
+    }
 }
