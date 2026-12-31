@@ -4,9 +4,9 @@
     "code": "editorial-planner",
     "label": "Editorial Planner",
     "description": "Plan articles as a team: a calendar, a board, assignments, private notes and statuses of your own.",
-    "version": "0.2.2",
+    "version": "0.2.3",
     "requires": {
-        "teme": "^1.24"
+        "teme": "^1.24 || ^2.0"
     },
     "plugin": "KraftySprouts\\EditorialPlanner\\EditorialPlannerPlugin",
     "license": "GPL-2.0-or-later",
