@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3 - 2027-01-01
+
+- Ready for Teme 5. It works on earlier versions as before.
+
 ## 0.2.2 - 2026-12-26
 
 The first tagged release. Security fixes. Run the plugin's waiting migration after updating.
